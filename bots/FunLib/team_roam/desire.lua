@@ -54,6 +54,42 @@ function M.CapForLanePush(bot, desire, state)
     return desire
 end
 
+local ENEMY_HIGH_TOWER_SLOTS = {
+    TOWER_TOP_2, TOWER_MID_2, TOWER_BOT_2,
+    TOWER_TOP_3, TOWER_MID_3, TOWER_BOT_3,
+    TOWER_BASE_1, TOWER_BASE_2,
+}
+
+-- Never let team_roam chase/help-ally march heroes under an alive enemy T2/T3/T4 tower when NOT in a push campaign!
+local function IsUnsafeEnemyTowerDive(bot, target, areaFight)
+    if target == nil or target:IsNull() or not target:IsHero() or target:GetTeam() == bot:GetTeam() then
+        return false
+    end
+    if Strategy.ShouldJoinPushCampaign and Strategy.ShouldJoinPushCampaign(bot) then
+        return false
+    end
+    if J.GetHP(target) < 0.24 then
+        return false
+    end
+    local tLoc = target:GetLocation()
+    local enemyTeam = GetOpposingTeam()
+    local nearHighTower = false
+    for i = 1, #ENEMY_HIGH_TOWER_SLOTS do
+        local tw = GetTower(enemyTeam, ENEMY_HIGH_TOWER_SLOTS[i])
+        if tw ~= nil and not tw:IsNull() and tw:IsAlive() and GetUnitToLocationDistance(tw, tLoc) <= 1050 then
+            nearHighTower = true
+            break
+        end
+    end
+    if not nearHighTower then return false end
+    local af = areaFight or Strategy.EvaluateAreaFight(tLoc, 1600, bot)
+    -- Only allow diving under an enemy T2/T3 outside PushCampaign with decisive >=4-man local outnumber!
+    if af ~= nil and af.allyCount >= 4 and af.allyCount >= af.enemyCount + 2 and af.ratio >= 1.25 then
+        return false
+    end
+    return true
+end
+
 function M.GetDesire(bot, state)
     -- local cacheKey = 'GetTeamRoamDesire'..tostring(bot:GetPlayerID())
     -- local cachedVar = J.Utils.GetCachedVars(cacheKey, 0.2 * (1 + Customize.ThinkLess))
@@ -245,7 +281,7 @@ function M.GetDesireHelper(bot, state)
     if state.ShouldHelpWhenCoreIsTargeted and J.IsValidHero(target) then
         local tLocH = target:GetLocation()
         local hf1 = Strategy.EvaluateAreaFight(tLocH, 1600, bot)
-        if Strategy.IsPastEnemyBarracksLine(tLocH) or hf1.suicide or hf1.ratio < 0.72 or (hf1.enemyCount >= hf1.allyCount + 2 and hf1.ratio < 0.85) then
+        if Strategy.IsPastEnemyBarracksLine(tLocH) or IsUnsafeEnemyTowerDive(bot, target, hf1) or hf1.suicide or hf1.ratio < 0.72 or (hf1.enemyCount >= hf1.allyCount + 2 and hf1.ratio < 0.85) then
             state.ShouldHelpWhenCoreIsTargeted = false
         else
             M.SetStickyTarget(bot, state, target)
@@ -264,7 +300,7 @@ function M.GetDesireHelper(bot, state)
     if state.ShouldHelpAlly and J.IsValidHero(target) then
         local tLocH2 = target:GetLocation()
         local hf2 = Strategy.EvaluateAreaFight(tLocH2, 1600, bot)
-        if Strategy.IsPastEnemyBarracksLine(tLocH2) or hf2.suicide or hf2.ratio < 0.72 or (hf2.enemyCount >= hf2.allyCount + 2 and hf2.ratio < 0.85) then
+        if Strategy.IsPastEnemyBarracksLine(tLocH2) or IsUnsafeEnemyTowerDive(bot, target, hf2) or hf2.suicide or hf2.ratio < 0.72 or (hf2.enemyCount >= hf2.allyCount + 2 and hf2.ratio < 0.85) then
             state.ShouldHelpAlly = false
         else
             bot.helpAllyActive = true
@@ -369,7 +405,7 @@ function M.GetDesireHelper(bot, state)
                 botTarget, targetDesire = TargetSelection.CarryFindTarget(bot, state)
             end
             if botTarget ~= nil and botTarget:IsHero() and botTarget:GetTeam() ~= bot:GetTeam()
-            and Strategy.IsPastEnemyBarracksLine(botTarget:GetLocation()) then
+            and (Strategy.IsPastEnemyBarracksLine(botTarget:GetLocation()) or IsUnsafeEnemyTowerDive(bot, botTarget, localFightTR)) then
                 botTarget = nil
             end
             if botTarget ~= nil then
@@ -385,9 +421,14 @@ function M.GetDesireHelper(bot, state)
         end
         if state.IsSupport then
             local botTarget, targetDesire = TargetSelection.SupportFindTarget(bot, state)
-            if botTarget ~= nil and botTarget:IsHero() and botTarget:GetTeam() ~= bot:GetTeam()
-            and Strategy.IsPastEnemyBarracksLine(botTarget:GetLocation()) then
-                botTarget = nil
+            if botTarget ~= nil and botTarget:IsHero() and botTarget:GetTeam() ~= bot:GetTeam() then
+                local supFight = Strategy.EvaluateAreaFight(botTarget:GetLocation(), 1600, bot)
+                if Strategy.IsPastEnemyBarracksLine(botTarget:GetLocation())
+                or IsUnsafeEnemyTowerDive(bot, botTarget, supFight)
+                or supFight.suicide
+                or (supFight.enemyCount >= 3 and supFight.allyCount < supFight.enemyCount and supFight.ratio < 0.85) then
+                    botTarget = nil
+                end
             end
             if botTarget ~= nil then
                 state.targetUnit = botTarget

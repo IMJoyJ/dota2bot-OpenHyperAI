@@ -83,7 +83,7 @@ sRoleItemsBuyList['pos_4'] = {
 }
 
 sRoleItemsBuyList['pos_5'] = {
-	"item_tango",
+	"item_double_tango",
 	"item_blood_grenade",
 	"item_double_branches",
 	"item_magic_stick",
@@ -214,6 +214,14 @@ function X.SkillsComplement()
 	abilityR = bot:GetAbilityByName( sAbilityList[6] )
 
 	if J.CanNotUseAbility( bot ) or bot:IsInvisible() then return end
+
+	-- Never self-burn HP with Burning Spears or waste Inner Fire while Pos 4/5 is stacking/pulling neutral camps
+	if Strategy.IsBotStackPulling and Strategy.IsBotStackPulling( bot ) then
+		if abilityW ~= nil and abilityW:IsTrained() and abilityW:GetAutoCastState() then
+			abilityW:ToggleAutoCast()
+		end
+		return
+	end
 
 
 	nKeepMana = 400
@@ -525,16 +533,19 @@ function X.ConsiderW()
 
 
 	--切换自动施法
+	local bSupportHuskar = not J.IsCore( bot )
 	if nLV >= 7
 	then
-		if ( hEnemyList[1] ~= nil
+		local allowAutoW = ( not bSupportHuskar or nHP > 0.48 )
+		if allowAutoW
+			and ( hEnemyList[1] ~= nil
 			or ( nLV >= 15 and nHP > 0.38 ) )
 			and not abilityW:GetAutoCastState()
 		then
 			lastAutoTime = DotaTime()
 			abilityW:ToggleAutoCast()
-		elseif hEnemyList[1] == nil
-				and lastAutoTime < DotaTime() - 3.0
+		elseif ( ( bSupportHuskar and nHP < 0.38 )
+				or ( hEnemyList[1] == nil and lastAutoTime < DotaTime() - 3.0 ) )
 				and abilityW:GetAutoCastState()
 			then
 				abilityW:ToggleAutoCast()
@@ -549,6 +560,7 @@ function X.ConsiderW()
 
 	--低等级手动法球
 	if nLV <= 6 and not abilityW:GetAutoCastState()
+		and ( not bSupportHuskar or nHP > 0.38 )
 		and J.IsValidHero( botTarget )
 		and J.IsInRange( bot, botTarget, nCastRange + 99 )
 		and ( not J.IsRunning( bot ) or J.IsInRange( bot, botTarget, nCastRange + 39 ) )
@@ -636,7 +648,7 @@ function X.ConsiderW()
 	
 
 	--打钱
-	if J.IsFarming( bot ) and nLV >= 7 and not abilityW:GetAutoCastState()
+	if J.IsFarming( bot ) and nLV >= 7 and ( not bSupportHuskar or nHP > 0.50 ) and not abilityW:GetAutoCastState()
 	then
 		local nCreepList = bot:GetNearbyNeutralCreeps( nCastRange + 80 )
 		local hMostHPCreep = J.GetMostHpUnit( nCreepList )

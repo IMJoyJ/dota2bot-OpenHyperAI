@@ -286,7 +286,7 @@ local function EvaluateLanePull(bot, bs)
 		if emptyVis then SharedCampEmptyMin[bs.camp.name] = curMin; SharedSmallCampStacked[bs.camp.name] = nil; SharedCampNightHealer[bs.camp.name] = nil end
 		local needClearSpawnBox = (emptyVis and sec >= 54.0 and GetUnitToLocationDistance(bot, bs.camp.loc) <= 740)
 		local handoffToStack = (sec >= 52.5 and #neutsF > 0 and allyInCampF == 0 and sumNeutHpF > 650)
-		local noTankDanger = (allyInCampF == 0 and #neutsF > 0 and sumNeutHpF > 260 and minNeutHpF > 180 and J.GetHP(bot) < ((#neutsF == 1 and sumNeutHpF <= 360) and 0.44 or 0.56))
+		local noTankDanger = (allyInCampF == 0 and #neutsF > 0 and sumNeutHpF > 260 and ((#neutsF >= 2 and J.GetHP(bot) < 0.56) or (minNeutHpF > 180 and J.GetHP(bot) < 0.44)))
 		local lateAbortF = (allyInCampF == 0 and sec >= 57.5 and #neutsF > 0 and (#neutsF >= 2 or sumNeutHpF > 180 or sec >= 59.1))
 		local maxFarmSec = (allyInCampF >= 1) and 52.0 or 35.0
 		if (emptyVis and not needClearSpawnBox) or (now - bs.pullFarmStartAt > maxFarmSec) or handoffToStack or lateAbortF or coreDying or noTankDanger or J.GetHP(bot) < 0.34 or (#enNearF >= 1 and #alNearF <= #enNearF) then bs.lastPullDoneAt = now; ResetState(bs); return 0 end

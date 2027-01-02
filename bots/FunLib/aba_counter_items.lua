@@ -222,6 +222,10 @@ local PASSIVE_BREAK_HEROES = {
 	npc_dota_hero_tidehunter = true, npc_dota_hero_enchantress = true, npc_dota_hero_viper = true,
 	npc_dota_hero_abaddon = true, npc_dota_hero_skeleton_king = true,
 }
+local HEAVY_PASSIVE_BREAK_HEROES = {
+	npc_dota_hero_bristleback = true, npc_dota_hero_huskar = true,
+	npc_dota_hero_spectre = true, npc_dota_hero_shredder = true,
+}
 
 -- Enemies with dangerous silences (drives Manta Style over S&Y for Yasha carries like Lifestealer)
 local SILENCE_HEROES = {
@@ -354,6 +358,7 @@ function CI.AnalyzeEnemyLineup()
 		regenHealCount = 0,
 		megaRegenCount = 0,
 		passiveBreakCount = 0,
+		heavyPassiveBreakCount = 0,
 		silenceCount = 0,
 		glimmerSaveCount = 0,
 		liveGlimmerCount = 0,
@@ -395,6 +400,9 @@ function CI.AnalyzeEnemyLineup()
 			end
 			if PASSIVE_BREAK_HEROES[hName] then
 				profile.passiveBreakCount = profile.passiveBreakCount + 1
+			end
+			if HEAVY_PASSIVE_BREAK_HEROES[hName] then
+				profile.heavyPassiveBreakCount = profile.heavyPassiveBreakCount + 1
 			end
 			if SILENCE_HEROES[hName] then
 				profile.silenceCount = profile.silenceCount + 1
@@ -865,7 +873,8 @@ function CI.AdaptPurchaseList(bot, baseList, botBuild)
 			local mantaIdx = ListContains(list, "item_manta")
 			local critUpgrade = (ListContains(list, "item_lesser_crit") ~= nil and ListContains(list, "item_greater_crit") ~= nil)
 			local hasHeavyEv = (profile.heavyEvasionCount or 0) >= 1
-			local seSlot = (hasHeavyEv or critUpgrade or (mantaIdx ~= nil and mantaIdx <= FindNthMajorIndex(list, 4))) and 5 or 4
+			local hasHeavyBreak = (profile.heavyPassiveBreakCount or 0) >= 1
+			local seSlot = (hasHeavyEv or critUpgrade or (mantaIdx ~= nil and mantaIdx <= FindNthMajorIndex(list, 4))) and 5 or (hasHeavyBreak and 3 or 4)
 			if InsertMajorItemIfAbsent(bot, list, "item_silver_edge", seSlot) then
 				TeamAuraClaims["item_silver_edge"] = pid
 			end

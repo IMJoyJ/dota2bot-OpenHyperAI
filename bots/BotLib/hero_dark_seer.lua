@@ -39,17 +39,38 @@ sRoleItemsBuyList['pos_3'] = {
     "item_ultimate_scepter",
     "item_black_king_bar",
     "item_shivas_guard",
-    "item_ultimate_scepter_2",
     "item_sheepstick",
     "item_arcane_blink",
     "item_travel_boots",
+    "item_ultimate_scepter_2",
     "item_travel_boots_2",
     "item_aghanims_shard",
     "item_moon_shard",
 }
 
-sRoleItemsBuyList['pos_1'] = sRoleItemsBuyList['pos_3']
-sRoleItemsBuyList['pos_2'] = sRoleItemsBuyList['pos_3']
+sRoleItemsBuyList['pos_2'] = {
+    "item_tango",
+    "item_double_branches",
+    "item_magic_stick",
+    "item_quelling_blade",
+    "item_enchanted_mango",
+
+    "item_magic_wand",
+    "item_arcane_boots",
+    "item_blink",
+    "item_aghanims_shard",
+    "item_shivas_guard",
+    "item_black_king_bar",
+    "item_ultimate_scepter",
+    "item_refresher",
+    "item_sheepstick",
+    "item_arcane_blink",
+    "item_travel_boots",
+    "item_ultimate_scepter_2",
+    "item_travel_boots_2",
+    "item_moon_shard",
+}
+sRoleItemsBuyList['pos_1'] = sRoleItemsBuyList['pos_2']
 
 sRoleItemsBuyList['pos_4'] = {
     "item_tango",
@@ -65,9 +86,9 @@ sRoleItemsBuyList['pos_4'] = {
     "item_ultimate_scepter",
     "item_black_king_bar",
     "item_shivas_guard",
-    "item_ultimate_scepter_2",
     "item_sheepstick",
     "item_arcane_blink",
+    "item_ultimate_scepter_2",
     "item_aghanims_shard",
     "item_moon_shard",
 }
@@ -86,9 +107,9 @@ sRoleItemsBuyList['pos_5'] = {
     "item_ultimate_scepter",
     "item_black_king_bar",
     "item_shivas_guard",
-    "item_ultimate_scepter_2",
     "item_sheepstick",
     "item_arcane_blink",
+    "item_ultimate_scepter_2",
     "item_aghanims_shard",
     "item_moon_shard",
 }

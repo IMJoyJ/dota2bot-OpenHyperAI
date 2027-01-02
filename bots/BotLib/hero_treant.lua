@@ -15,7 +15,7 @@ local tTalentTreeList = {
 }
 
 local tAllAbilityBuildList = {
-                        {2,1,2,3,2,6,2,1,1,1,6,3,3,3,6},--pos1,2,3 (early 1pt Living Armor for sustain/tower heal)
+                        {2,3,2,1,2,6,2,3,3,3,6,1,1,1,6},--pos1,2,3 (Lv2 Living Armor + Leech Seed max for melee core lane sustain)
                         {2,1,2,1,2,6,2,1,1,3,6,3,3,3,6},--pos4,5
 }
 
@@ -89,10 +89,11 @@ sRoleItemsBuyList['pos_3'] = {
 }
 
 sRoleItemsBuyList['pos_1'] = {
-	"item_tango",
+	"item_double_tango",
 	"item_double_branches",
 	"item_quelling_blade",
 	"item_magic_wand",
+	"item_bracer",
 	"item_power_treads",
 	"item_maelstrom",
 	"item_echo_sabre",
@@ -119,6 +120,7 @@ X['sSellList'] = {
     "item_crimson_guard", "item_quelling_blade",
     "item_heavens_halberd", "item_bracer",
     "item_black_king_bar", "item_quelling_blade",
+    "item_black_king_bar", "item_bracer",
     "item_black_king_bar", "item_magic_wand",
     "item_assault", "item_magic_wand",
     "item_pipe", "item_magic_wand",
@@ -183,6 +185,16 @@ function X.SkillsComplement()
     then
         bot:Action_UseAbility(Overgrowth)
         return
+    end
+
+    -- Prioritize low-mana Living Armor self/ally sustain before spending 90-110 mana on Grasp/Seed!
+    if J.GetHP(bot) < 0.72 then
+        LivingArmorDesire, LivingArmorTarget = X.ConsiderLivingArmor()
+        if LivingArmorDesire > 0
+        then
+            bot:Action_UseAbilityOnEntity(LivingArmor, LivingArmorTarget)
+            return
+        end
     end
 
     NaturesGraspDesire, NaturesGraspLocation = X.ConsiderNaturesGrasp()
@@ -317,13 +329,13 @@ function X.ConsiderNaturesGrasp()
         and not strongestTarget:HasModifier('modifier_abaddon_borrowed_time')
         and not strongestTarget:HasModifier('modifier_dazzle_shallow_grave')
         and not strongestTarget:HasModifier('modifier_necrolyte_reapers_scythe')
-        and J.GetMP(bot) > (bCore and 0.50 or 0.75)
+        and J.GetMP(bot) > (bCore and 0.65 or 0.75)
 		then
             return BOT_ACTION_DESIRE_HIGH, strongestTarget:GetLocation()
 		end
 
         local bSupYieldLane = not bCore and J.IsThereNonSelfCoreNearby(1200)
-        if not bSupYieldLane and ((bCore and J.GetMP(bot) > 0.38) or (not J.IsInLaningPhase() and J.GetMP(bot) > 0.50))
+        if not bSupYieldLane and not J.IsInLaningPhase() and J.GetMP(bot) > (bCore and 0.45 or 0.55)
         then
             local nLocationAoE = bot:FindAoELocation(true, false, bot:GetLocation(), nCastRange, nRadius, 0, 0)
             local nEnemyLaneCreeps = bot:GetNearbyLaneCreeps(nCastRange, true)
@@ -435,7 +447,7 @@ function X.ConsiderLeechSeed()
     if J.IsLaning(bot)
     then
         local bSupYieldLane = not bCore and J.IsThereNonSelfCoreNearby(1200)
-        if bCore and J.GetMP(bot) > 0.35 then
+        if bCore and J.GetMP(bot) > (J.GetHP(bot) < 0.60 and 0.35 or 0.55) then
             local nInRangeEnemy = J.GetNearbyHeroes(bot, nCastRange, true, BOT_MODE_NONE)
             for _, enemyHero in pairs(nInRangeEnemy or {})
             do
@@ -448,7 +460,7 @@ function X.ConsiderLeechSeed()
             end
         end
 
-        if not bSupYieldLane and J.GetHP(bot) < 0.72 and J.GetMP(bot) > (bCore and 0.35 or 0.50) then
+        if not bSupYieldLane and J.GetHP(bot) < 0.62 and J.GetMP(bot) > (bCore and 0.42 or 0.55) then
             local nEnemyLaneCreeps = bot:GetNearbyLaneCreeps(nCastRange, true)
             if nEnemyLaneCreeps ~= nil and #nEnemyLaneCreeps >= 1
             and J.IsValid(nEnemyLaneCreeps[1]) and J.CanBeAttacked(nEnemyLaneCreeps[1])
@@ -550,6 +562,14 @@ function X.ConsiderLivingArmor()
     if strongestAlly ~= nil
     then
         return BOT_ACTION_DESIRE_HIGH, strongestAlly
+    end
+
+    -- Self priority when bot is injured in lane (don't spend last 50 mana on a 78% tower while core Treant is at 40% HP!)
+    if J.GetHP(bot) < ((J.IsCore(bot) and J.IsInLaningPhase()) and 0.75 or 0.55)
+    and not bot:HasModifier('modifier_treant_living_armor')
+    and not bot:HasModifier('modifier_fountain_aura')
+    then
+        return BOT_ACTION_DESIRE_HIGH, bot
     end
 
     -- Ally
